@@ -1,5 +1,31 @@
-# Object file
-*.o
+# Node / TypeScript / VS Code Extension build artifacts
+node_modules/
+**/node_modules/
+out/
+**/out/
+dist/
+**/dist/
+*.vsix
+*.tsbuildinfo
+.vscode-test/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 
-# Ada Library Information
-*.ali
+# Python runtime & virtual environments
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Local scratch & OS files
+test.py
+.DS_Store
+Thumbs.db
+*.log

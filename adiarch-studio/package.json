@@ -1,0 +1,91 @@
+{
+  "name": "adiarch-studio",
+  "displayName": "AdiArch Studio",
+  "description": "AdiArch Nocturne dark theme, personalized status telemetry, live Python/Text editor markers, and an interactive Python AST OOP Blueprint & Mermaid UML explorer.",
+  "version": "0.1.0",
+  "publisher": "adityaselflearning",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Themes",
+    "Visualization",
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "themes": [
+      {
+        "label": "AdiArch Nocturne",
+        "uiTheme": "vs-dark",
+        "path": "./themes/adiarch-nocturne-color-theme.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "adiarch.openBlueprint",
+        "title": "AdiArch Studio: Open Python UML Blueprint"
+      },
+      {
+        "command": "adiarch.openBlueprintForFile",
+        "title": "AdiArch Studio: Inspect Current File in UML Blueprint"
+      },
+      {
+        "command": "adiarch.exportMermaid",
+        "title": "AdiArch Studio: Export Python UML (.mmd)"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "adiarch.openBlueprint",
+          "when": "explorerResourceIsFolder",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "AdiArch Studio",
+      "properties": {
+        "adiarch.pythonPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional path to Python 3 executable used by the AST UML scanner. Leave blank to auto-detect."
+        },
+        "adiarch.excludePatterns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            ".git",
+            ".venv",
+            "venv",
+            "env",
+            "__pycache__",
+            "node_modules",
+            "dist",
+            "build",
+            "out"
+          ],
+          "description": "Directory names to skip when scanning a Python repository."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "cytoscape": "^3.33.1",
+    "mermaid": "^11.14.0",
+    "typescript": "^5.4.0"
+  }
+}
