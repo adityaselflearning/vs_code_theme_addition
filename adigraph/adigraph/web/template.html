@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{TITLE}}</title>
+  <style>{{APP_CSS}}</style>
+</head>
+<body>
+  <div class="hud-shell">
+    <header class="hud-topbar">
+      <div class="hud-brand">
+        <img src="{{LOGO_URI}}" class="brand-logo" alt="AdiGraph" />
+        <span class="hud-title">ADIGRAPH // ARCHITECTURE BLUEPRINT</span>
+        <div class="hud-stats" id="hudStats"></div>
+      </div>
+      <div class="hud-tabs">
+        <button id="tabGraph" class="active">Interactive Graph</button>
+        <button id="tabMermaid">Mermaid UML</button>
+        <div class="export-dropdown" id="exportDropdown">
+          <button id="btnExportMenu" class="mint">Export ▾</button>
+          <div class="export-menu hidden" id="exportMenu">
+            <div class="export-section-label">Diagrams &amp; Docs</div>
+            <button data-export="drawio-light">Draw.io — Clean Light (.drawio)</button>
+            <button data-export="drawio-dark">Draw.io — Nocturne Dark (.drawio)</button>
+            <button data-export="png">Image — PNG (.png)</button>
+            <button data-export="jpeg">Image — JPEG (.jpeg)</button>
+            <button data-export="pdf">Document — PDF (.pdf)</button>
+            <button data-export="print-pdf">Print / Vector PDF...</button>
+            <div class="export-section-label">Code &amp; Portable</div>
+            <button data-export="mmd">Mermaid Syntax (.mmd)</button>
+            <button data-export="md">Markdown + Mermaid (.md)</button>
+            <button data-export="svg">Mermaid Vector (.svg)</button>
+            <button data-export="json">Universal IR (.json)</button>
+            <button data-export="html">Standalone Blueprint (.html)</button>
+          </div>
+        </div>
+        <button id="btnOpenFolder" class="hidden">Open Folder</button>
+        <button id="btnRescan" class="amber hidden">Rescan</button>
+      </div>
+    </header>
+
+    <div class="hud-controls">
+      <div class="control-group">
+        <input type="text" id="searchInput" placeholder="Search class, type, module, doc..." style="width:210px;" />
+      </div>
+      <div class="control-group">
+        <select id="languageFilter" title="Language Filter"><option value="all">All Languages</option></select>
+      </div>
+      <div class="control-group">
+        <select id="packageFilter" title="Package / Module Filter"><option value="all">All Packages</option></select>
+      </div>
+      <div class="control-group">
+        <select id="layoutSelect" title="Graph Layout">
+          <option value="cose">Layout: Constellation</option>
+          <option value="breadthfirst">Layout: OOP Hierarchy</option>
+          <option value="concentric">Layout: Concentric</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <select id="hopDepth" title="Neighborhood Focus Depth">
+          <option value="0">Scope: Full View</option>
+          <option value="1">Focus: 1-Hop</option>
+          <option value="2">Focus: 2-Hop</option>
+        </select>
+      </div>
+      <label class="toggle"><input type="checkbox" id="chkGroupPkg" checked /> Packages</label>
+      <label class="toggle"><input type="checkbox" id="chkShowDeps" checked /> Dependencies</label>
+      <label class="toggle"><input type="checkbox" id="chkHideDunder" checked /> Hide Dunders</label>
+      <label class="toggle"><input type="checkbox" id="chkHidePrivate" /> Hide Private</label>
+      <label class="toggle"><input type="checkbox" id="chkShowExternal" /> External Bases</label>
+      <button id="btnFit">Fit</button>
+      <button id="btnClearFocus">Reset</button>
+    </div>
+
+    <main class="hud-main">
+      <div class="canvas-area">
+        <div id="graphPane" class="view-pane active">
+          <div class="graph-watermark">
+            <img src="{{LOGO_URI}}" alt="" />
+          </div>
+          <div id="cy"></div>
+          <div class="graph-overlay">
+            <span class="legend-item"><span class="legend-swatch" style="background:#ff4d6d;"></span>Inherits (--|&gt;)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#c792ea;"></span>Implements (..|&gt;)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#00f0ff;"></span>Composes (*--)</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#ffb84d;"></span>Depends (--&gt;)</span>
+            <span class="legend-item" style="color:#6f8fb3;">Scroll: Zoom · Drag: Pan · Click: Inspect · Double-click Canvas: Fit</span>
+          </div>
+          <div class="graph-nav-dock">
+            <button id="btnCyZoomOut" title="Zoom Out (-)">-</button>
+            <button id="btnCyZoomReset" title="Reset Zoom to 100% (1)">100%</button>
+            <button id="btnCyZoomIn" title="Zoom In (+)">+</button>
+            <button id="btnCyFit" title="Fit All Nodes (0)">Fit</button>
+            <button id="btnCyCenterSel" title="Center Selected Node">Center</button>
+          </div>
+        </div>
+
+        <div id="mermaidPane" class="view-pane">
+          <div class="mermaid-toolbar">
+            <div class="control-group">
+              <button id="btnZoomOut">-</button>
+              <button id="btnZoomReset">100%</button>
+              <button id="btnZoomIn">+</button>
+            </div>
+            <div class="control-group">
+              <button id="btnToggleCode">Toggle .mmd Syntax</button>
+              <button id="btnCopyMmd">Copy .mmd</button>
+              <button id="btnQuickDrawio" class="amber">Export .drawio</button>
+              <button id="btnQuickPng">PNG</button>
+              <button id="btnQuickPdf">PDF</button>
+              <button id="btnExportSvg">SVG</button>
+            </div>
+          </div>
+          <div class="mermaid-split">
+            <div class="mermaid-render-wrap" id="mermaidRenderWrap"></div>
+            <div class="mermaid-code-wrap hidden" id="mermaidCodeWrap">
+              <textarea id="mermaidCodeArea" readonly></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside id="inspector" class="inspector collapsed">
+        <div class="inspector-header">
+          <strong id="inspTitle" style="color:#00f0ff;font-size:13px;">Node</strong>
+          <button id="btnCloseInsp">✕</button>
+        </div>
+        <div id="inspBody" class="inspector-body"></div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script id="adigraph-bootstrap" type="application/json">{{BOOTSTRAP_JSON}}</script>
+  <script>{{CYTOSCAPE_JS}}</script>
+  <script>{{MERMAID_JS}}</script>
+  <script>{{APP_JS}}</script>
+</body>
+</html>
