@@ -4,6 +4,7 @@
   "description": "AdiArch Nocturne dark theme, personalized status telemetry, live Python/Text editor markers, and an interactive Python AST OOP Blueprint & Mermaid UML explorer.",
   "version": "0.1.0",
   "publisher": "adityaselflearning",
+  "icon": "media/logo.png",
   "engines": {
     "vscode": "^1.85.0"
   },

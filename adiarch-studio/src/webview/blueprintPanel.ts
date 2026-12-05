@@ -174,6 +174,9 @@ export class BlueprintPanel {
     const mermaidUri = webview.asWebviewUri(
       vscode.Uri.joinPath(this.extensionUri, 'media', 'vendor', 'mermaid.min.js')
     );
+    const logoUri = webview.asWebviewUri(
+      vscode.Uri.joinPath(this.extensionUri, 'media', 'logo.png')
+    );
 
     const nonce = getNonce();
 
@@ -190,6 +193,7 @@ export class BlueprintPanel {
   <div class="hud-shell">
     <div class="hud-topbar">
       <div class="hud-brand">
+        <img src="${logoUri}" class="brand-logo" alt="AdiArch Studios" />
         <span class="hud-title">ADIARCH STUDIO // PYTHON OOP BLUEPRINT</span>
         <div class="hud-stats" id="hudStats"></div>
       </div>
@@ -233,12 +237,22 @@ export class BlueprintPanel {
     <div class="hud-main">
       <div class="canvas-area">
         <div id="graphPane" class="view-pane active">
+          <div class="graph-watermark">
+            <img src="${logoUri}" alt="" />
+          </div>
           <div id="cy"></div>
           <div class="graph-overlay">
             <span class="legend-item"><span class="legend-swatch" style="background:#ff4d6d;"></span>Inherits (--|&gt;)</span>
             <span class="legend-item"><span class="legend-swatch" style="background:#00f0ff;"></span>Composes (*--)</span>
             <span class="legend-item"><span class="legend-swatch" style="background:#ffb84d;"></span>Depends (--&gt;)</span>
-            <span class="legend-item" style="color:#6f8fb3;">Click: Inspect · Double-click: Open Code</span>
+            <span class="legend-item" style="color:#6f8fb3;">Scroll: Zoom · Drag: Pan · Click: Inspect · Double-click: Open Code</span>
+          </div>
+          <div class="graph-nav-dock">
+            <button id="btnCyZoomOut" title="Zoom Out (-)">-</button>
+            <button id="btnCyZoomReset" title="Reset Zoom to 100% (1)">100%</button>
+            <button id="btnCyZoomIn" title="Zoom In (+)">+</button>
+            <button id="btnCyFit" title="Fit All Nodes (0)">Fit</button>
+            <button id="btnCyCenterSel" title="Center Selected Class">Center</button>
           </div>
         </div>
 

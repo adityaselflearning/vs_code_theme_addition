@@ -7,7 +7,11 @@
   let currentMermaidCode = '';
   let currentMermaidSvg = '';
   let mermaidScale = 1;
+  let mermaidBaseSize = { width: 0, height: 0 };
   let renderSeq = 0;
+
+  const MIN_ZOOM = 0.15;
+  const MAX_ZOOM = 3.5;
 
   const state = {
     activeTab: 'graph',
@@ -47,6 +51,12 @@
   const btnFit = document.getElementById('btnFit');
   const btnClearFocus = document.getElementById('btnClearFocus');
   const btnRescan = document.getElementById('btnRescan');
+  const cyContainer = document.getElementById('cy');
+  const btnCyZoomOut = document.getElementById('btnCyZoomOut');
+  const btnCyZoomReset = document.getElementById('btnCyZoomReset');
+  const btnCyZoomIn = document.getElementById('btnCyZoomIn');
+  const btnCyFit = document.getElementById('btnCyFit');
+  const btnCyCenterSel = document.getElementById('btnCyCenterSel');
 
   const mermaidRenderWrap = document.getElementById('mermaidRenderWrap');
   const mermaidCodeWrap = document.getElementById('mermaidCodeWrap');
@@ -135,6 +145,14 @@
       const { svg } = await mermaid.render(renderId, currentMermaidCode);
       currentMermaidSvg = svg;
       mermaidRenderWrap.innerHTML = svg;
+      const svgEl = mermaidRenderWrap.querySelector('svg');
+      if (svgEl) {
+        const rect = svgEl.getBoundingClientRect();
+        mermaidBaseSize = {
+          width: rect.width || 800,
+          height: rect.height || 600,
+        };
+      }
       applyMermaidZoom();
     } catch (err) {
       mermaidRenderWrap.innerHTML = `<pre style="color:#ff4d6d;padding:12px;">Mermaid render error:\n${escapeHtml(
@@ -145,9 +163,35 @@
 
   function applyMermaidZoom() {
     const svgEl = mermaidRenderWrap.querySelector('svg');
-    if (svgEl) {
-      svgEl.style.transform = `scale(${mermaidScale})`;
+    if (svgEl && mermaidBaseSize.width > 0) {
+      svgEl.style.width = `${Math.round(mermaidBaseSize.width * mermaidScale)}px`;
+      svgEl.style.height = `${Math.round(mermaidBaseSize.height * mermaidScale)}px`;
     }
+    btnZoomReset.textContent = `${Math.round(mermaidScale * 100)}%`;
+  }
+
+  function updateZoomLabel() {
+    if (!cy || !btnCyZoomReset) {
+      return;
+    }
+    btnCyZoomReset.textContent = `${Math.round(cy.zoom() * 100)}%`;
+  }
+
+  function zoomCyBy(multiplier) {
+    if (!cy) {
+      return;
+    }
+    const targetZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, cy.zoom() * multiplier));
+    const rect = cyContainer.getBoundingClientRect();
+    cy.stop(true);
+    cy.animate({
+      zoom: {
+        level: targetZoom,
+        renderedPosition: { x: rect.width / 2, y: rect.height / 2 },
+      },
+      duration: 150,
+      easing: 'ease-out',
+    });
   }
 
   function runLayout(layoutName) {
@@ -264,9 +308,13 @@
     }
 
     cy = cytoscape({
-      container: document.getElementById('cy'),
+      container: cyContainer,
       elements,
-      wheelSensitivity: 0.2,
+      minZoom: MIN_ZOOM,
+      maxZoom: MAX_ZOOM,
+      userZoomingEnabled: false,
+      userPanningEnabled: true,
+      boxSelectionEnabled: false,
       style: [
         {
           selector: 'node[?isPackage]',
@@ -419,7 +467,16 @@
       }
     });
 
+    cy.on('dbltap', (evt) => {
+      if (evt.target === cy) {
+        cy.fit(undefined, 36);
+      }
+    });
+
+    cy.on('zoom layoutstop', updateZoomLabel);
+
     runLayout(state.layout);
+    updateZoomLabel();
   }
 
   function selectClass(cls) {
@@ -644,6 +701,146 @@
   btnFit.addEventListener('click', () => {
     if (cy) {
       cy.fit(undefined, 36);
+    }
+  });
+
+  // Normalized smooth cursor-centered wheel zoom for mouse wheels & trackpads
+  cyContainer.addEventListener(
+    'wheel',
+    (e) => {
+      if (!cy) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+
+      let delta = e.deltaY;
+      if (e.deltaMode === 1) {
+        delta *= 32;
+      } else if (e.deltaMode === 2) {
+        delta *= 400;
+      }
+      const clamped = Math.max(-120, Math.min(120, delta));
+      const factor = Math.exp(-clamped * 0.0022);
+      const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, cy.zoom() * factor));
+      const rect = cyContainer.getBoundingClientRect();
+
+      cy.zoom({
+        level: nextZoom,
+        renderedPosition: {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top,
+        },
+      });
+    },
+    { passive: false }
+  );
+
+  btnCyZoomIn.addEventListener('click', () => zoomCyBy(1.25));
+  btnCyZoomOut.addEventListener('click', () => zoomCyBy(0.8));
+  btnCyZoomReset.addEventListener('click', () => {
+    if (!cy) {
+      return;
+    }
+    const rect = cyContainer.getBoundingClientRect();
+    cy.animate({
+      zoom: {
+        level: 1,
+        renderedPosition: { x: rect.width / 2, y: rect.height / 2 },
+      },
+      duration: 180,
+      easing: 'ease-out',
+    });
+  });
+  btnCyFit.addEventListener('click', () => {
+    if (cy) {
+      cy.animate({ fit: { padding: 36 }, duration: 200, easing: 'ease-out' });
+    }
+  });
+  btnCyCenterSel.addEventListener('click', () => {
+    if (!cy || !selectedClassId) {
+      showToast('Click a class node first to center on it');
+      return;
+    }
+    const node = cy.getElementById(selectedClassId);
+    if (node && node.length > 0) {
+      cy.animate({
+        center: { eles: node },
+        zoom: Math.max(cy.zoom(), 1.1),
+        duration: 220,
+        easing: 'ease-out',
+      });
+    }
+  });
+
+  // Drag-to-pan and wheel zoom inside Mermaid UML view
+  let isMermaidPanning = false;
+  let mermaidPanStart = { x: 0, y: 0, scrollLeft: 0, scrollTop: 0 };
+
+  mermaidRenderWrap.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) {
+      return;
+    }
+    isMermaidPanning = true;
+    mermaidRenderWrap.classList.add('dragging');
+    mermaidPanStart = {
+      x: e.clientX,
+      y: e.clientY,
+      scrollLeft: mermaidRenderWrap.scrollLeft,
+      scrollTop: mermaidRenderWrap.scrollTop,
+    };
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!isMermaidPanning) {
+      return;
+    }
+    mermaidRenderWrap.scrollLeft = mermaidPanStart.scrollLeft - (e.clientX - mermaidPanStart.x);
+    mermaidRenderWrap.scrollTop = mermaidPanStart.scrollTop - (e.clientY - mermaidPanStart.y);
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (isMermaidPanning) {
+      isMermaidPanning = false;
+      mermaidRenderWrap.classList.remove('dragging');
+    }
+  });
+
+  mermaidRenderWrap.addEventListener(
+    'wheel',
+    (e) => {
+      if (!e.ctrlKey && !e.metaKey) {
+        return;
+      }
+      e.preventDefault();
+      const step = e.deltaY < 0 ? 0.12 : -0.12;
+      mermaidScale = Math.min(2.5, Math.max(0.35, +(mermaidScale + step).toFixed(2)));
+      applyMermaidZoom();
+    },
+    { passive: false }
+  );
+
+  // Keyboard shortcuts for graph zoom/fit
+  window.addEventListener('keydown', (e) => {
+    const tag = document.activeElement ? document.activeElement.tagName : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+      return;
+    }
+    if (state.activeTab !== 'graph' || !cy) {
+      return;
+    }
+    if (e.key === '+' || e.key === '=') {
+      e.preventDefault();
+      zoomCyBy(1.25);
+    } else if (e.key === '-' || e.key === '_') {
+      e.preventDefault();
+      zoomCyBy(0.8);
+    } else if (e.key === '0') {
+      e.preventDefault();
+      cy.animate({ fit: { padding: 36 }, duration: 200 });
+    } else if (e.key === '1') {
+      e.preventDefault();
+      btnCyZoomReset.click();
     }
   });
 
